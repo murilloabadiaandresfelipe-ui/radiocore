@@ -160,7 +160,19 @@ function makeReport(raw){
    checked[key]=n;
   }else checked[key]=entered;
  }
- if(errors.length)return {text:'',errors};
+ const renalVelocities=['vpsan','vpsren'].filter(key=>checked[key]!==undefined);
+ const art=checked.art;
+ const conflict=renalVelocities.length>0&&(art==='Flujo no detectable'||art==='No valorables');
+ const invalidLabels=errors.map(({label})=>label);
+ if(conflict){
+  errors.push({key:'art'},...renalVelocities.map(key=>({key})));
+ }
+ if(errors.length){
+  const messages=[];
+  if(invalidLabels.length)messages.push('Revisa los valores de: '+invalidLabels.join(', ')+'.');
+  if(conflict)messages.push('Los datos arteriales no concuerdan: «'+art+'» y una VPS medida en la anastomosis o el tronco renal. Revisa la selección o la medida. Si los hallazgos difieren por segmento, deja la selección general en «No consignado» y descríbelos en Hallazgos adicionales.');
+  return {text:'',errors,message:messages.join(' ')};
+ }
  const v=(key)=>checked[key];
  const segments=[];
  const sentence=(s)=>s.replace(/[.;:]+$/,'')+'.';
@@ -260,7 +272,7 @@ function mountReport(box){
   const result=makeReport(values);
   const fields=new Set(result.errors.map(x=>x.key));
   for(const [k,ctl] of Object.entries(inputs))ctl.setAttribute('aria-invalid',String(fields.has(k)));
-  errs.textContent=result.errors.length?'Revisa los valores de: '+result.errors.map(x=>x.label).join(', ')+'.':'';
+  errs.textContent=result.message||'';
   out.value=result.text;copy.disabled=!result.text;copyStatus.textContent='';
  }
  form.addEventListener('submit',e=>e.preventDefault());
